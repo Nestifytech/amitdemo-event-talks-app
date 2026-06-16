@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    
+    <!-- Meta tags for SEO -->
+    <meta name="description" content="Explore and filter Google Cloud BigQuery release notes with advanced search, trends analytics, and direct X/Twitter integration.">
+    <meta name="keywords" content="BigQuery, Google Cloud, Release Notes, Database, Data Warehouse, Google Cloud Platform">
+    <meta name="author" content="Antigravity Release Notes Explorer">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Tweet Composer Panel (Sticky Desktop, Drawer Mobile) -->
+        <aside class="sidebar" id="tweet-sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon"><i data-lucide="sparkles"></i></span>
+                    <h2>BQ Release Notes</h2>
+                </div>
+            </div>
+            
+            <!-- Quick Stats Card -->
+            <div class="stats-card glass-panel">
+                <h3>Overview Stats</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-val" id="total-updates-count">0</span>
+                        <span class="stat-lbl">Total Notes</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-val" id="features-count">0</span>
+                        <span class="stat-lbl">Features</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-val" id="fixes-count">0</span>
+                        <span class="stat-lbl">Fixes</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-val" id="others-count">0</span>
+                        <span class="stat-lbl">Others</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tweet Composer Widget -->
+            <div class="composer-container glass-panel">
+                <div class="composer-header">
+                    <span class="composer-title"><i data-lucide="twitter"></i> Tweet Composer</span>
+                    <button class="clear-composer" id="clear-tweet-btn" title="Clear Selection">
+                        <i data-lucide="rotate-ccw"></i>
+                    </button>
+                </div>
+                
+                <div class="composer-body">
+                    <p class="composer-instructions" id="composer-hint">
+                        Select any release note from the feed to compose a tweet automatically!
+                    </p>
+                    <div class="selected-note-preview hidden" id="selected-preview-box">
+                        <span class="preview-date" id="preview-date">June 15, 2026</span>
+                        <span class="preview-badge badge-feature" id="preview-badge">Feature</span>
+                    </div>
+                    
+                    <textarea class="tweet-textarea" id="tweet-content-textarea" rows="5" maxlength="280" placeholder="Your tweet content goes here..."></textarea>
+                    
+                    <div class="char-count-wrapper">
+                        <span id="char-count">0 / 280</span>
+                    </div>
+                </div>
+                
+                <div class="composer-footer">
+                    <a href="#" target="_blank" class="tweet-button disabled" id="tweet-submit-btn">
+                        <i data-lucide="twitter"></i> Share on X / Twitter
+                    </a>
+                </div>
+            </div>
+            
+            <!-- App Info Footer -->
+            <footer class="sidebar-footer">
+                <p>Synced with Google Cloud Feeds</p>
+                <div class="theme-toggle-wrapper">
+                    <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Theme">
+                        <i data-lucide="sun" class="sun-icon"></i>
+                        <i data-lucide="moon" class="moon-icon"></i>
+                    </button>
+                </div>
+            </footer>
+        </aside>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Search and Control Header -->
+            <header class="main-header glass-panel">
+                <div class="header-left">
+                    <h1 id="feed-main-title">BigQuery Releases</h1>
+                    <p class="feed-subtitle">Real-time alerts, search, and analytics dashboard</p>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="status-pulse" id="status-pulse"></span>
+                        <span class="status-text" id="status-text">Loading feed...</span>
+                    </div>
+                    <button class="refresh-btn" id="refresh-btn" title="Force Refresh Feed">
+                        <i data-lucide="refresh-cw" id="refresh-icon"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Analytics Dashboard Section -->
+            <section class="analytics-section glass-panel">
+                <div class="analytics-header">
+                    <h2><i data-lucide="bar-chart-2"></i> Release Trends</h2>
+                    <button class="toggle-analytics-btn" id="toggle-analytics-btn">
+                        <i data-lucide="chevron-up"></i> Collapse
+                    </button>
+                </div>
+                <div class="analytics-body" id="analytics-body">
+                    <div class="chart-container">
+                        <canvas id="releasesChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="categoriesChart"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Filtering and Sorting Toolbar -->
+            <section class="toolbar-section glass-panel">
+                <div class="search-box">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search release notes by keyword (e.g. partition, JSON, metadata)..." autocomplete="off">
+                    <button class="clear-search hidden" id="clear-search-btn"><i data-lucide="x"></i></button>
+                </div>
+                
+                <div class="filters-row">
+                    <div class="category-filters" id="category-pills">
+                        <button class="filter-pill active" data-category="All">All</button>
+                        <button class="filter-pill" data-category="Feature">Features</button>
+                        <button class="filter-pill" data-category="Fix">Fixes</button>
+                        <button class="filter-pill" data-category="Deprecation">Deprecations</button>
+                        <button class="filter-pill" data-category="Changed">Changes</button>
+                        <button class="filter-pill" data-category="General">General</button>
+                    </div>
+                    
+                    <div class="sort-selector">
+                        <label for="sort-select"><i data-lucide="arrow-up-down"></i> Sort</label>
+                        <select id="sort-select">
+                            <option value="newest" selected>Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Release Notes Feed Timeline -->
+            <section class="feed-section">
+                <!-- Skeleton Loader -->
+                <div class="skeleton-wrapper" id="skeleton-loader">
+                    <div class="skeleton-card glass-panel"></div>
+                    <div class="skeleton-card glass-panel"></div>
+                    <div class="skeleton-card glass-panel"></div>
+                </div>
+                
+                <!-- Timeline container -->
+                <div class="timeline-container hidden" id="timeline-container">
+                    <!-- Cards will be dynamically rendered here -->
+                </div>
+                
+                <!-- No Results State -->
+                <div class="no-results glass-panel hidden" id="no-results">
+                    <i data-lucide="alert-circle"></i>
+                    <h3>No releases match your criteria</h3>
+                    <p>Try refining your search terms or selecting a different category filter.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Render Lucide Icons -->
+    <script>
+        lucide.createIcons();
+    </script>
+    
+    <!-- App Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
